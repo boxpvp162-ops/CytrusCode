@@ -107,6 +107,17 @@ export default function AIPackBuilder({ config }) {
                 <strong>Pluginy:</strong> {(result.options?.plugins || []).join(', ') || 'brak'}
               </div>
 
+              {result.files?.length > 0 && (
+                <details className="builder-files">
+                  <summary>Pliki w paczce ({result.files.length})</summary>
+                  <ul>
+                    {result.files.map((f) => <li key={f}>{f}</li>)}
+                  </ul>
+                </details>
+              )}
+
+              <p className="tool-hint">Uwaga: pluginy trzecie (LuckPerms, EssentialsX itd.) nie są dołączone do ZIP — lista do pobrania jest w pliku plugins/PLUGINS.txt. Pliki konfiguracyjne (server.properties, start.sh itd.) są w głównym katalogu paczki.</p>
+
               {result.pack?.downloadUrl && (
                 <a href={result.pack.downloadUrl} className="btn btn-primary" download>
                   <Download size={16} /> Pobierz paczkę ZIP

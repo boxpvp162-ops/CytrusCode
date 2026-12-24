@@ -290,6 +290,7 @@ Zasady:
       options,
       summary,
       warnings,
+      files: files.map((f) => f.path),
       aiModel: aiResult.model,
       message: 'Paczka serwera wygenerowana przez AI jest gotowa do pobrania.'
     });
