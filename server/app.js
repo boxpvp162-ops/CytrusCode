@@ -9,6 +9,7 @@ import { authRouter, publicRouter } from './routes/auth.js';
 import { accountRouter } from './routes/account.js';
 import { projectsRouter } from './routes/projects.js';
 import { serverBuilderRouter } from './routes/serverbuilder.js';
+import { aiRouter } from './routes/ai.js';
 import { adminRouter } from './routes/admin.js';
 import { getToolchainInfo } from './services/maven.js';
 
@@ -115,6 +116,7 @@ export function createApp() {
   app.use('/api/account', accountRouter);
   app.use('/api/admin', adminRouter);
   app.use('/api', serverBuilderRouter);
+  app.use('/api', aiRouter);
   app.use('/api', projectsRouter);
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Nie znaleziono zasobu API.' }));
 

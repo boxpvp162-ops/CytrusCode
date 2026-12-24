@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
-import {
-  Sparkles, FolderKanban, History as HistoryIcon, Download, UserRound, Settings,
-  LogOut, ShieldCheck, Menu, X, Crown, PanelLeftClose, Server, Wrench
+import { Sparkles, FolderKanban, History as HistoryIcon, Download, UserRound, Settings,
+  LogOut, ShieldCheck, Menu, X, Crown, PanelLeftClose, Server, Wrench, MessageCircle
 } from 'lucide-react';
 import { api } from '../api.js';
 import Logo from '../components/Logo.jsx';
 import Generator from './Generator.jsx';
 import ServerBuilder from './ServerBuilder.jsx';
 import Tools from './Tools.jsx';
+import AIChat from './AIChat.jsx';
 import Projects from './Projects.jsx';
 import History from './History.jsx';
 import Downloads from './Downloads.jsx';
@@ -19,6 +19,7 @@ const NAV = [
   { id: 'generator', label: 'Generator pluginów', icon: Sparkles },
   { id: 'serverbuilder', label: 'Kreator serwera', icon: Server },
   { id: 'tools', label: 'Narzędzia', icon: Wrench },
+  { id: 'aichat', label: 'Asystent AI', icon: MessageCircle },
   { id: 'projects', label: 'Moje projekty', icon: FolderKanban },
   { id: 'history', label: 'Historia pluginów', icon: HistoryIcon },
   { id: 'downloads', label: 'Pobieranie plików JAR', icon: Download },
@@ -30,6 +31,7 @@ const TITLES = {
   generator: 'Generator pluginów',
   serverbuilder: 'Kreator serwera',
   tools: 'Narzędzia i strefa premium',
+  aichat: 'Asystent AI serwera',
   projects: 'Moje projekty',
   history: 'Historia pluginów',
   downloads: 'Pobieranie plików JAR',
@@ -161,6 +163,7 @@ export default function UserApp({ user, config, onUserChange }) {
           )}
           {section === 'serverbuilder' && <ServerBuilder config={config} />}
           {section === 'tools' && <Tools user={user} />}
+          {section === 'aichat' && <AIChat config={config} />}
           {section === 'projects' && (
             <Projects
               refreshKey={refreshKey}
