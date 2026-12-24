@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Palette, Type, MessageSquareText, Wand2, LayoutGrid, Flag, AlertTriangle,
   Lock, Crown, Copy, Download, Check, Brush, Image as ImageIcon, Crop, Volume2,
-  BarChart3, TerminalSquare, Sparkles, Trash2
+  BarChart3, TerminalSquare, Sparkles, Trash2, Shield, ListChecks, Trophy, Layers
 } from 'lucide-react';
 import { useToast } from '../components/Toast.jsx';
 
@@ -1163,6 +1163,109 @@ function SoundTxtTool() {
   );
 }
 
+function PermissionsTool() {
+  const toast = useToast();
+  const [group, setGroup] = useState('vip');
+  const [world, setWorld] = useState('');
+  const [perms, setPerms] = useState('essentials.fly\nessentials.tp\nessentials.heal\nessentials.feed\nessentials.gamemode');
+  const [neg, setNeg] = useState('essentials.ban\nessentials.kick');
+  const safeGroup = group.trim().toLowerCase().replace(/[^a-z0-9_]/g, '') || 'vip';
+  const list = perms.split('\n').map((s) => s.trim()).filter(Boolean);
+  const negList = neg.split('\n').map((s) => s.trim()).filter(Boolean);
+  const w = world.trim() ? ` world=${world.trim()}` : '';
+  const lines = [];
+  lines.push(`# LuckPerms — uprawnienia dla grupy ${safeGroup}`);
+  for (const p of list) lines.push(`/lp group ${safeGroup} permission set ${p} true${w}`);
+  for (const p of negList) lines.push(`/lp group ${safeGroup} permission set ${p} false${w}`);
+  const out = lines.join('\n');
+  const yaml = `group: ${safeGroup}\npermissions:\n${list.map((p) => `  - ${p}`).join('\n')}${negList.length ? `\nnegate:\n${negList.map((p) => `  - ${p}`).join('\n')}` : ''}\n`;
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">Nazwa grupy (rangi)</span><input className="input" type="text" maxLength={20} value={group} onChange={(e) => setGroup(e.target.value)} placeholder="vip" /></label>
+        <label className="field"><span className="label">Świat (opcjonalnie, np. world)</span><input className="input" type="text" maxLength={20} value={world} onChange={(e) => setWorld(e.target.value)} placeholder="(wszystkie światy)" /></label>
+      </div>
+      <label className="field"><span className="label">Uprawnienia (jedno na linijkę)</span><textarea className="textarea textarea-lg" rows={6} value={perms} onChange={(e) => setPerms(e.target.value)} spellCheck={false} /></label>
+      <label className="field"><span className="label">Uprawnienia zabronione (negate, jedno na linijkę)</span><textarea className="textarea" rows={3} value={neg} onChange={(e) => setNeg(e.target.value)} spellCheck={false} /></label>
+      <OutputBox label="Komendy LuckPerms (wklej na konsolę serwera)" value={out} onCopy={() => copyText(out, toast)} />
+      <OutputBox label="YAML grupy (do pliku grupy)" value={yaml} onCopy={() => copyText(yaml, toast)} />
+      <div className="tool-row">
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadText(`${safeGroup}-permissions.txt`, out)}><Download size={14} /> Pobierz komendy</button>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadText(`${safeGroup}.yml`, yaml)}><Download size={14} /> Pobierz YAML</button>
+      </div>
+    </div>
+  );
+}
+
+function ScoreboardTool() {
+  const toast = useToast();
+  const [title, setTitle] = useState('CytrusCode');
+  const [objective, setObjective] = useState('cytrus');
+  const [lines, setLines] = useState('Gracze: %server_online%\nPing: %player_ping%\nRanka: %vault_rank%\nSklep: sklep.twojserwer.pl');
+  const safeObj = objective.trim().toLowerCase().replace(/[^a-z0-9_]/g, '') || 'cytrus';
+  const list = lines.split('\n').map((s) => s.trim()).filter(Boolean);
+  const cmds = [];
+  cmds.push(`/scoreboard objectives remove ${safeObj}`);
+  cmds.push(`/scoreboard objectives add ${safeObj} dummy "${title.replace(/"/g, '\\"')}"`);
+  cmds.push(`/scoreboard objectives setdisplay sidebar ${safeObj}`);
+  list.forEach((l, i) => {
+    const fake = `line${i + 1}`;
+    cmds.push(`/scoreboard players set "${l.replace(/"/g, '\\"')}" ${safeObj} ${list.length - i}`);
+  });
+  const out = cmds.join('\n');
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">Nazwa objective</span><input className="input" type="text" maxLength={16} value={objective} onChange={(e) => setObjective(e.target.value)} placeholder="cytrus" /></label>
+        <label className="field"><span className="label">Tytuł scoreboarda</span><input className="input" type="text" maxLength={40} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="CytrusCode" /></label>
+      </div>
+      <label className="field"><span className="label">Linie (jedna na linijkę, od góry)</span><textarea className="textarea textarea-lg" rows={6} value={lines} onChange={(e) => setLines(e.target.value)} spellCheck={false} /></label>
+      <p className="tool-hint">Użyj placeholderów pluginu PlaceholderAPI (np. <code>%server_online%</code>, <code>%player_ping%</code>). Wymaga pluginu PlaceholderAPI na serwerze.</p>
+      <OutputBox label="Komendy (wklej na konsolę serwera)" value={out} onCopy={() => copyText(out, toast)} />
+      <div className="tool-row">
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadText('scoreboard.mcfunction', out.replace(/^\//gm, '') + '\n')}><Download size={14} /> Pobierz scoreboard.mcfunction</button>
+      </div>
+    </div>
+  );
+}
+
+function HologramTool() {
+  const toast = useToast();
+  const [name, setName] = useState('info');
+  const [lines, setLines] = useState('&6&lCytrusCode\n&7Zapraszamy na serwer!\n&fmc.twojserwer.pl');
+  const [x, setX] = useState('0');
+  const [y, setY] = useState('64');
+  const [z, setZ] = useState('0');
+  const [world, setWorld] = useState('world');
+  const safeName = name.trim().toLowerCase().replace(/[^a-z0-9_]/g, '') || 'info';
+  const list = lines.split('\n').map((s) => s.trim()).filter(Boolean);
+  const cmds = [];
+  cmds.push(`/hd create ${safeName}`);
+  list.forEach((l) => cmds.push(`/hd addline ${safeName} ${l}`));
+  cmds.push(`/hd movehere ${safeName}`);
+  const out = cmds.join('\n');
+  const cfg = `holograms:\n  ${safeName}:\n    location:\n      world: ${world.trim() || 'world'}\n      x: ${Number(x) || 0}\n      y: ${Number(y) || 64}\n      z: ${Number(z) || 0}\n    lines:\n${list.map((l) => `      - "${l.replace(/"/g, '\\"')}"`).join('\n')}\n`;
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">Nazwa hologramu</span><input className="input" type="text" maxLength={20} value={name} onChange={(e) => setName(e.target.value)} placeholder="info" /></label>
+        <label className="field"><span className="label">Świat</span><input className="input" type="text" maxLength={20} value={world} onChange={(e) => setWorld(e.target.value)} placeholder="world" /></label>
+        <label className="field"><span className="label">X</span><input className="input" type="number" value={x} onChange={(e) => setX(e.target.value)} /></label>
+        <label className="field"><span className="label">Y</span><input className="input" type="number" value={y} onChange={(e) => setY(e.target.value)} /></label>
+        <label className="field"><span className="label">Z</span><input className="input" type="number" value={z} onChange={(e) => setZ(e.target.value)} /></label>
+      </div>
+      <label className="field"><span className="label">Linie hologramu (jedna na linijkę, z kodami kolorów)</span><textarea className="textarea textarea-lg" rows={5} value={lines} onChange={(e) => setLines(e.target.value)} spellCheck={false} /></label>
+      <p className="tool-hint">Wymaga pluginu HolographicDisplays (lub DecentHolograms). Komendy wklej na konsolę serwera.</p>
+      <OutputBox label="Komendy HolographicDisplays" value={out} onCopy={() => copyText(out, toast)} />
+      <OutputBox label="YAML konfiguracji (do pliku pluginu)" value={cfg} onCopy={() => copyText(cfg, toast)} />
+      <div className="tool-row">
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadText(`${safeName}-hologram.txt`, out)}><Download size={14} /> Pobierz komendy</button>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadText(`${safeName}.yml`, cfg)}><Download size={14} /> Pobierz YAML</button>
+      </div>
+    </div>
+  );
+}
+
 /* ================== LISTA NARZEDZI ================== */
 
 const TOOLS = [
@@ -1180,7 +1283,10 @@ const TOOLS = [
   { id: 'banner', name: 'Baner lobby', desc: 'Baner serwera z tytułem, podtytułem i kolorami. Podgląd i eksport PNG.', icon: ImageIcon, premium: true, Component: BannerTool },
   { id: 'icon', name: 'Ikona serwera', desc: 'Generator server-icon.png 64×64 z gradientem i literami. Gotowe do wgrania.', icon: ImageIcon, premium: true, Component: ServerIconTool },
   { id: 'shrinker', name: 'Zmniejszacz grafik', desc: 'Zmniejsz logo lub grafikę do 8, 16, 32, 64 lub 128 px bez rozmycia.', icon: Crop, premium: true, Component: ShrinkerTool },
-  { id: 'soundtxt', name: 'SoundTXT', desc: 'Generator sounds.json do własnych dźwięków w texture packu.', icon: Volume2, premium: true, Component: SoundTxtTool }
+  { id: 'soundtxt', name: 'SoundTXT', desc: 'Generator sounds.json do własnych dźwięków w texture packu.', icon: Volume2, premium: true, Component: SoundTxtTool },
+  { id: 'perms', name: 'Generator uprawnień', desc: 'Lista uprawnień → komendy LuckPerms i YAML grupy, z negacjami i światem.', icon: Shield, premium: false, Component: PermissionsTool },
+  { id: 'scoreboard', name: 'Kreator scoreboarda', desc: 'Sidebar scoreboard z tytułami, liniami i placeholderami PlaceholderAPI.', icon: ListChecks, premium: true, Component: ScoreboardTool },
+  { id: 'hologram', name: 'Kreator hologramów', desc: 'Hologramy HolographicDisplays: linie, kolory i współrzędne, eksport YAML.', icon: Layers, premium: true, Component: HologramTool }
 ];
 
 export default function Tools({ user }) {
