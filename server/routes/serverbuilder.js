@@ -6,6 +6,7 @@ import { ARTIFACTS_DIR } from '../config.js';
 import { get, all, run, now, logActivity } from '../db.js';
 import { requireAuth } from '../auth.js';
 import { isAiConfigured, AiNotConfiguredError, callAi } from '../services/ai.js';
+import { downloadServerJar, downloadPluginJar } from '../services/jardownloader.js';
 import {
   PACK_MODES, PACK_PLUGINS, RANK_KEYS, PackError,
   normalizePackOptions, buildPackFiles, createZipBuffer, packFileBase, DEFAULT_MOTD
@@ -143,6 +144,27 @@ serverBuilderRouter.post('/server-builder/build', buildLimiter, async (req, res)
     const options = normalizePackOptions(req.body || {});
     const own = loadOwnPlugins(req.user.id, options.projectIds);
     const { files, warnings, summary } = buildPackFiles(options, { ownPlugins: own });
+    const extraWarnings = [...warnings];
+    // Pobierz server.jar i pluginy (best-effort).
+    try {
+      const serverJar = await downloadServerJar(options.serverType, options.mcVersion);
+      if (serverJar) {
+        files.push({ path: 'server.jar', content: serverJar, size: serverJar.length, binary: true });
+      } else {
+        extraWarnings.push(`Silnik ${options.serverType} nie ma bezpośredniego pobierania — dodaj server.jar ręcznie (link w README.md).`);
+      }
+    } catch (e) {
+      extraWarnings.push(`Nie udało się pobrać server.jar: ${e.message}. Dodaj go ręcznie.`);
+    }
+    for (const pid of options.plugins) {
+      try {
+        const res = await downloadPluginJar(pid, options.mcVersion);
+        if (res) {
+          const safeName = res.filename.replace(/[^A-Za-z0-9._-]/g, '_');
+          files.push({ path: `plugins/${safeName}`, content: res.buffer, size: res.buffer.length, binary: true });
+        }
+      } catch { /* ignore */ }
+    }
     const zip = await createZipBuffer(files);
     const ts = now();
     const inserted = run(
@@ -165,8 +187,8 @@ serverBuilderRouter.post('/server-builder/build', buildLimiter, async (req, res)
     const pack = get('SELECT * FROM server_packs WHERE id = ?', packId);
     res.status(201).json({
       pack: serializePack(pack),
-      summary,
-      warnings,
+      summary: { ...summary, filesCount: files.length, totalBytes: files.reduce((n, f) => n + f.size, 0) },
+      warnings: extraWarnings,
       message: 'Paczka serwera jest gotowa do pobrania.'
     });
   } catch (err) {
@@ -265,6 +287,26 @@ Zasady:
   try {
     const own = loadOwnPlugins(req.user.id, options.projectIds);
     const { files, warnings, summary } = buildPackFiles(options, { ownPlugins: own });
+    const extraWarnings = [...warnings];
+    try {
+      const serverJar = await downloadServerJar(options.serverType, options.mcVersion);
+      if (serverJar) {
+        files.push({ path: 'server.jar', content: serverJar, size: serverJar.length, binary: true });
+      } else {
+        extraWarnings.push(`Silnik ${options.serverType} nie ma bezpośredniego pobierania — dodaj server.jar ręcznie (link w README.md).`);
+      }
+    } catch (e) {
+      extraWarnings.push(`Nie udało się pobrać server.jar: ${e.message}. Dodaj go ręcznie.`);
+    }
+    for (const pid of options.plugins) {
+      try {
+        const res = await downloadPluginJar(pid, options.mcVersion);
+        if (res) {
+          const safeName = res.filename.replace(/[^A-Za-z0-9._-]/g, '_');
+          files.push({ path: `plugins/${safeName}`, content: res.buffer, size: res.buffer.length, binary: true });
+        }
+      } catch { /* ignore */ }
+    }
     const zip = await createZipBuffer(files);
     const ts = now();
     const inserted = run(
@@ -288,8 +330,8 @@ Zasady:
     res.status(201).json({
       pack: serializePack(pack),
       options,
-      summary,
-      warnings,
+      summary: { ...summary, filesCount: files.length, totalBytes: files.reduce((n, f) => n + f.size, 0) },
+      warnings: extraWarnings,
       files: files.map((f) => f.path),
       aiModel: aiResult.model,
       message: 'Paczka serwera wygenerowana przez AI jest gotowa do pobrania.'

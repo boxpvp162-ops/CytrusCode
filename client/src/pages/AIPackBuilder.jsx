@@ -116,7 +116,7 @@ export default function AIPackBuilder({ config }) {
                 </details>
               )}
 
-              <p className="tool-hint">Uwaga: pluginy trzecie (LuckPerms, EssentialsX itd.) nie są dołączone do ZIP — lista do pobrania jest w pliku plugins/PLUGINS.txt. Pliki konfiguracyjne (server.properties, start.sh itd.) są w głównym katalogu paczki.</p>
+              <p className="tool-hint">Paczka zawiera server.jar (silnik + wersja MC) i pluginy w folderze plugins/. Pliki konfiguracyjne (server.properties, start.sh itd.) są w głównym katalogu. Pluginy, których nie udało się pobrać, są wymienione w plugins/PLUGINS.txt.</p>
 
               {result.pack?.downloadUrl && (
                 <a href={result.pack.downloadUrl} className="btn btn-primary" download>
