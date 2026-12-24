@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Palette, Type, MessageSquareText, Wand2, LayoutGrid, Flag, AlertTriangle,
   Lock, Crown, Copy, Download, Check, Brush, Image as ImageIcon, Crop, Volume2,
-  BarChart3, TerminalSquare, Sparkles, Trash2, Shield, ListChecks, Trophy, Layers
+  BarChart3, TerminalSquare, Sparkles, Trash2, Shield, ListChecks, Trophy, Layers, Activity, MapPin
 } from 'lucide-react';
 import { useToast } from '../components/Toast.jsx';
 
@@ -1266,6 +1266,119 @@ function HologramTool() {
   );
 }
 
+function TPSTool() {
+  const mspt = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 50; };
+  const [input, setInput] = useState('50');
+  const m = mspt(input);
+  const tps = Math.min(20, 1000 / m);
+  const status = tps >= 19.5 ? 'Doskonały' : tps >= 18 ? 'Dobry' : tps >= 15 ? 'Średni' : 'Słaby (lagi)';
+  const color = tps >= 19.5 ? '#6ee7b7' : tps >= 18 ? '#fde68a' : tps >= 15 ? '#fdba74' : '#fda4af';
+  const pct = (tps / 20) * 100;
+  return (
+    <div>
+      <label className="field"><span className="label">MSPT (millisekundy na tick) — z /spark mspt lub /timings</span><input className="input" type="number" min={1} max={1000} step={1} value={input} onChange={(e) => setInput(e.target.value)} /></label>
+      <div className="tools-stats" style={{ marginTop: 12 }}>
+        <div className="tool-stat"><span>TPS</span><strong style={{ color }}>{tps.toFixed(2)}</strong></div>
+        <div className="tool-stat"><span>Status</span><strong style={{ color }}>{status}</strong></div>
+        <div className="tool-stat"><span>MSPT</span><strong>{m.toFixed(1)} ms</strong></div>
+      </div>
+      <div className="bar-track" style={{ marginTop: 14, height: 14 }}>
+        <span className="bar-seg success" style={{ width: `${Math.max(2, pct)}%`, background: color }} />
+      </div>
+      <p className="tool-hint" style={{ marginTop: 12 }}>TPS = 1000 / MSPT, maksymalnie 20. MSPT powyżej 50 ms oznacza lag. Użyj pluginu Spark (<code>/spark profiler</code>) lub timings, aby zmierzyć MSPT.</p>
+    </div>
+  );
+}
+
+function TablistTool() {
+  const toast = useToast();
+  const [header, setHeader] = useState('&6&lCytrusCode\n&7Zapraszamy!');
+  const [footer, setFooter] = useState('&fOnline: %server_online%/%server_max_players%\n&7mc.twojserwer.pl');
+  const [interval, setIntervalMs] = useState(1000);
+  const hLines = header.split('\n');
+  const fLines = footer.split('\n');
+  const yaml = `tablist:\n  header:\n${hLines.map((l) => `    - "${l.replace(/"/g, '\\"')}"`).join('\n')}\n  footer:\n${fLines.map((l) => `    - "${l.replace(/"/g, '\\"')}"`).join('\n')}\n  update-interval: ${Math.max(200, Number(interval) || 1000)}\n`;
+  const mini = `header:\n${hLines.map((l) => `  - "${l.replace(/"/g, '\\"')}"`).join('\n')}\nfooter:\n${fLines.map((l) => `  - "${l.replace(/"/g, '\\"')}"`).join('\n')}\n`;
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">Nagłówek (header) — każda linia to osobna linijka</span><textarea className="textarea textarea-lg" rows={4} value={header} onChange={(e) => setHeader(e.target.value)} spellCheck={false} /></label>
+        <label className="field"><span className="label">Stopka (footer) — każda linia to osobna linijka</span><textarea className="textarea textarea-lg" rows={4} value={footer} onChange={(e) => setFooter(e.target.value)} spellCheck={false} /></label>
+      </div>
+      <label className="field"><span className="label">Częstotliwość aktualizacji (ms)</span><input className="input" type="number" min={200} max={10000} step={100} value={interval} onChange={(e) => setIntervalMs(Number(e.target.value) || 1000)} /></label>
+      <p className="tool-hint">Użyj placeholderów PlaceholderAPI (np. <code>%server_online%</code>, <code>%player_ping%</code>). Wklej do konfiguracji pluginu TAB lub EssentialsX.</p>
+      <OutputBox label="TAB — config.yml (header/footer)" value={yaml} onCopy={() => copyText(yaml, toast)} />
+      <div className="tool-row">
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadText('tablist.yml', yaml)}><Download size={14} /> Pobierz tablist.yml</button>
+      </div>
+    </div>
+  );
+}
+
+function WorldGuardTool() {
+  const toast = useToast();
+  const [region, setRegion] = useState('spawn');
+  const [world, setWorld] = useState('world');
+  const [x1, setX1] = useState('-50');
+  const [y1, setY1] = useState('0');
+  const [z1, setZ1] = useState('-50');
+  const [x2, setX2] = useState('50');
+  const [y2, setY2] = useState('100');
+  const [z2, setZ2] = useState('50');
+  const [pvp, setPvp] = useState('deny');
+  const [build, setBuild] = useState('deny');
+  const [entry, setEntry] = useState('allow');
+  const safeRegion = region.trim().toLowerCase().replace(/[^a-z0-9_]/g, '') || 'spawn';
+  const safeWorld = world.trim() || 'world';
+  const cmds = [
+    `/rg define ${safeRegion}`,
+    `/rg flag ${safeRegion} pvp ${pvp}`,
+    `/rg flag ${safeRegion} build ${build}`,
+    `/rg flag ${safeRegion} entry ${entry}`,
+    `# Zaznacz region: stań w rogu 1 i wpisz //pos1, potem w rogu 2 //pos2, następnie:`,
+    `# //region define ${safeRegion}`
+  ];
+  const out = cmds.join('\n');
+  const yaml = `regions:\n  ${safeRegion}:\n    type: cuboid\n    world: ${safeWorld}\n    min: {x: ${Number(x1) || 0}, y: ${Number(y1) || 0}, z: ${Number(z1) || 0}}\n    max: {x: ${Number(x2) || 0}, y: ${Number(y2) || 0}, z: ${Number(z2) || 0}}\n    flags:\n      pvp: ${pvp}\n      build: ${build}\n      entry: ${entry}\n`;
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">Nazwa regionu</span><input className="input" type="text" maxLength={20} value={region} onChange={(e) => setRegion(e.target.value)} placeholder="spawn" /></label>
+        <label className="field"><span className="label">Świat</span><input className="input" type="text" maxLength={20} value={world} onChange={(e) => setWorld(e.target.value)} placeholder="world" /></label>
+      </div>
+      <div className="tool-grid-3">
+        <label className="field"><span className="label">X1</span><input className="input" type="number" value={x1} onChange={(e) => setX1(e.target.value)} /></label>
+        <label className="field"><span className="label">Y1</span><input className="input" type="number" value={y1} onChange={(e) => setY1(e.target.value)} /></label>
+        <label className="field"><span className="label">Z1</span><input className="input" type="number" value={z1} onChange={(e) => setZ1(e.target.value)} /></label>
+        <label className="field"><span className="label">X2</span><input className="input" type="number" value={x2} onChange={(e) => setX2(e.target.value)} /></label>
+        <label className="field"><span className="label">Y2</span><input className="input" type="number" value={y2} onChange={(e) => setY2(e.target.value)} /></label>
+        <label className="field"><span className="label">Z2</span><input className="input" type="number" value={z2} onChange={(e) => setZ2(e.target.value)} /></label>
+      </div>
+      <div className="tool-grid-3">
+        <label className="field">
+          <span className="label">PVP</span>
+          <select className="select" value={pvp} onChange={(e) => setPvp(e.target.value)}><option value="allow">allow</option><option value="deny">deny</option></select>
+        </label>
+        <label className="field">
+          <span className="label">Budowanie</span>
+          <select className="select" value={build} onChange={(e) => setBuild(e.target.value)}><option value="allow">allow</option><option value="deny">deny</option></select>
+        </label>
+        <label className="field">
+          <span className="label">Wejście</span>
+          <select className="select" value={entry} onChange={(e) => setEntry(e.target.value)}><option value="allow">allow</option><option value="deny">deny</option></select>
+        </label>
+      </div>
+      <p className="tool-hint">Wymaga pluginu WorldGuard i WorldEdit. Najpierw zaznacz region komendami WorldEdit (//pos1, //pos2), potem //region define.</p>
+      <OutputBox label="Komendy WorldGuard" value={out} onCopy={() => copyText(out, toast)} />
+      <OutputBox label="YAML regionu (do konfiguracji)" value={yaml} onCopy={() => copyText(yaml, toast)} />
+      <div className="tool-row">
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadText(`${safeRegion}-region.txt`, out)}><Download size={14} /> Pobierz komendy</button>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadText(`${safeRegion}.yml`, yaml)}><Download size={14} /> Pobierz YAML</button>
+      </div>
+    </div>
+  );
+}
+
 /* ================== LISTA NARZEDZI ================== */
 
 const TOOLS = [
@@ -1286,7 +1399,10 @@ const TOOLS = [
   { id: 'soundtxt', name: 'SoundTXT', desc: 'Generator sounds.json do własnych dźwięków w texture packu.', icon: Volume2, premium: true, Component: SoundTxtTool },
   { id: 'perms', name: 'Generator uprawnień', desc: 'Lista uprawnień → komendy LuckPerms i YAML grupy, z negacjami i światem.', icon: Shield, premium: false, Component: PermissionsTool },
   { id: 'scoreboard', name: 'Kreator scoreboarda', desc: 'Sidebar scoreboard z tytułami, liniami i placeholderami PlaceholderAPI.', icon: ListChecks, premium: true, Component: ScoreboardTool },
-  { id: 'hologram', name: 'Kreator hologramów', desc: 'Hologramy HolographicDisplays: linie, kolory i współrzędne, eksport YAML.', icon: Layers, premium: true, Component: HologramTool }
+  { id: 'hologram', name: 'Kreator hologramów', desc: 'Hologramy HolographicDisplays: linie, kolory i współrzędne, eksport YAML.', icon: Layers, premium: true, Component: HologramTool },
+  { id: 'tps', name: 'Kalkulator TPS / MSPT', desc: 'Przelicz MSPT na TPS i oceń wydajność serwera.', icon: Activity, premium: false, Component: TPSTool },
+  { id: 'tablist', name: 'Kreator tablisty (TAB)', desc: 'Nagłówek i stopka tablisty z placeholderami, eksport YAML.', icon: ListChecks, premium: true, Component: TablistTool },
+  { id: 'worldguard', name: 'Generator regionów', desc: 'Regiony WorldGuard z flagami i współrzędnymi, eksport komend i YAML.', icon: MapPin, premium: true, Component: WorldGuardTool }
 ];
 
 export default function Tools({ user }) {
