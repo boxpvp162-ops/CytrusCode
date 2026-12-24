@@ -67,6 +67,7 @@ Zwracaj WYŁĄCZNIE czysty JSON (bez bloków markdown, bez komentarza przed ani 
 {"name":"NazwaPluginu","artifactName":"NazwaPluginu","mainClass":"pl.example.package.MainPlugin","summary":"Krótki opis po polsku, co powstało.","files":[{"path":"src/main/java/...","content":"PEŁNA treść pliku"}],"deleteFiles":[]}
 - name i artifactName: tylko litery i cyfry, bez spacji, max 32 znaki, zaczynaj od litery.
 - content to pełna treść pliku jako string JSON (z escapowanymi znakami nowej linii).
+- ZAWSZE zacznij listę files od src/main/resources/plugin.yml, a potem klasy Java. Bez plugin.yml projekt zostanie odrzucony.
 - W trybie edycji zwracaj w files TYLKO pliki zmienione lub nowe, a w deleteFiles ścieżki usuwane. Nie generuj projektu od nowa i zachowaj istniejące funkcje.
 - Limit projektu: max ${limits.maxFiles} plików i ${Math.round(limits.maxBytes / 1024)} KB łącznie.`;
 }
@@ -177,8 +178,29 @@ export function normalizeProjectOutput(parsed, { existing = null, mcVersion, lim
   }
 
   const pluginYamlPath = 'src/main/resources/plugin.yml';
+  // Akceptuj tez wariant .yaml i przenies go na .yml.
+  if (!map.has(pluginYamlPath) && map.has('src/main/resources/plugin.yaml')) {
+    map.set(pluginYamlPath, map.get('src/main/resources/plugin.yaml'));
+    map.delete('src/main/resources/plugin.yaml');
+  }
   if (!map.has(pluginYamlPath)) {
-    throw new GeneratorError('Model AI nie utworzył pliku src/main/resources/plugin.yml.', 'AI_BAD_OUTPUT');
+    // Awaryjnie wygeneruj plugin.yml, jeśli AI utworzyło klasę główną rozszerzającą JavaPlugin, ale zapomniało o plugin.yml.
+    let detectedMain = null;
+    for (const [p, content] of map.entries()) {
+      if (!p.endsWith('.java') || typeof content !== 'string') continue;
+      const cls = content.match(/public\s+class\s+(\w+)\s+extends\s+JavaPlugin/);
+      if (cls) {
+        const pkg = content.match(/package\s+([\w.]+)\s*;/);
+        detectedMain = pkg ? `${pkg[1]}.${cls[1]}` : cls[1];
+        break;
+      }
+    }
+    if (detectedMain) {
+      const fallbackName = sanitizePluginName(parsed?.name || defaultName, defaultName);
+      map.set(pluginYamlPath, `name: ${fallbackName}\nversion: 1.0.0\nmain: ${detectedMain}\napi-version: ${apiVersionFor(mcVersion)}\nauthor: CytrusCode\n`);
+    } else {
+      throw new GeneratorError('Model AI nie utworzył pliku src/main/resources/plugin.yml.', 'AI_BAD_OUTPUT');
+    }
   }
   const doc = YAML.parseDocument(map.get(pluginYamlPath) || '', { prettyErrors: false });
   if (doc.errors?.length) {
@@ -204,6 +226,18 @@ export function normalizeProjectOutput(parsed, { existing = null, mcVersion, lim
 
   const mainCandidates = [parsed.mainClass, yml.main].filter((x) => typeof x === 'string' && /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$/.test(x));
   let mainClass = mainCandidates.find((mc) => map.has(`src/main/java/${mc.replace(/\./g, '/')}.java`));
+  if (!mainClass) {
+    // Awaryjnie: znajdź dowolną klasę rozszerzającą JavaPlugin.
+    for (const [p, content] of map.entries()) {
+      if (!p.endsWith('.java') || typeof content !== 'string') continue;
+      const cls = content.match(/public\s+class\s+(\w+)\s+extends\s+JavaPlugin/);
+      if (cls) {
+        const pkg = content.match(/package\s+([\w.]+)\s*;/);
+        const candidate = pkg ? `${pkg[1]}.${cls[1]}` : cls[1];
+        if (map.has(`src/main/java/${candidate.replace(/\./g, '/')}.java`)) { mainClass = candidate; break; }
+      }
+    }
+  }
   if (!mainClass) {
     throw new GeneratorError('Model AI nie utworzył klasy głównej pluginu (extends JavaPlugin) wskazanej w plugin.yml.', 'AI_BAD_OUTPUT');
   }
@@ -395,9 +429,22 @@ export async function processGeneration(generationId) {
     let aiResult;
     let output;
     if (gen.mode === 'create') {
-      aiResult = await requestProject({ mode: 'create', system, project, files: [], instruction: gen.prompt });
-      const parsed = parseAiJson(aiResult.content);
-      output = normalizeProjectOutput(parsed, { existing: { files: [] }, mcVersion: project.mc_version, limits, defaultName: 'CytrusPlugin' });
+      let createAttempts = 0;
+      while (true) {
+        createAttempts += 1;
+        aiResult = await requestProject({ mode: 'create', system, project, files: [], instruction: gen.prompt });
+        const parsed = parseAiJson(aiResult.content);
+        try {
+          output = normalizeProjectOutput(parsed, { existing: { files: [] }, mcVersion: project.mc_version, limits, defaultName: 'CytrusPlugin' });
+          break;
+        } catch (e) {
+          if (createAttempts < 2 && e?.code === 'AI_BAD_OUTPUT') {
+            addLog(`[CytrusCode] Model AI pominął wymagany plik — ponawiam (próba ${createAttempts + 1}/2)...\n`);
+            continue;
+          }
+          throw e;
+        }
+      }
       saveProjectOutput(project.id, output);
     } else if (gen.mode === 'fix') {
       const failed = get("SELECT log, error FROM builds WHERE project_id = ? AND status = 'failed' ORDER BY id DESC LIMIT 1", project.id);
