@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Sparkles, FolderKanban, History as HistoryIcon, Download, UserRound, Settings,
-  LogOut, ShieldCheck, Menu, X, Crown, PanelLeftClose, Server, Wrench, MessageCircle, Package, Bot
+  LogOut, ShieldCheck, Menu, X, Crown, PanelLeftClose, Server, Wrench, MessageCircle, Package, Bot,
+  Calendar, ShoppingCart, Target, FileCog, BarChart3
 } from 'lucide-react';
 import { api } from '../api.js';
 import Logo from '../components/Logo.jsx';
@@ -10,6 +11,11 @@ import Tools from './Tools.jsx';
 import AIChat from './AIChat.jsx';
 import AIPackBuilder from './AIPackBuilder.jsx';
 import BotCreator from './BotCreator.jsx';
+import EventsPage from './EventsPage.jsx';
+import ShopPage from './ShopPage.jsx';
+import QuestsPage from './QuestsPage.jsx';
+import ConfigPage from './ConfigPage.jsx';
+import StatsPage from './StatsPage.jsx';
 import Projects from './Projects.jsx';
 import History from './History.jsx';
 import Downloads from './Downloads.jsx';
@@ -22,6 +28,11 @@ const NAV = [
   { id: 'serverbuilder', label: 'Kreator serwera', icon: Server },
   { id: 'aipack', label: 'Generator paczki AI', icon: Package },
   { id: 'botcreator', label: 'Kreator bota (AI)', icon: Bot },
+  { id: 'events', label: 'Kreator eventów', icon: Calendar },
+  { id: 'shop', label: 'Kreator sklepu', icon: ShoppingCart },
+  { id: 'quests', label: 'Kreator questów', icon: Target },
+  { id: 'config', label: 'Generator konfiguracji', icon: FileCog },
+  { id: 'stats', label: 'Statystyki serwera', icon: BarChart3 },
   { id: 'tools', label: 'Narzędzia', icon: Wrench },
   { id: 'aichat', label: 'Asystent AI', icon: MessageCircle },
   { id: 'projects', label: 'Moje projekty', icon: FolderKanban },
@@ -36,6 +47,11 @@ const TITLES = {
   serverbuilder: 'Kreator serwera',
   aipack: 'Generator paczki serwera z opisu (AI)',
   botcreator: 'Kreator bota Discord z AI',
+  events: 'Kreator eventów',
+  shop: 'Kreator sklepu',
+  quests: 'Kreator questów',
+  config: 'Generator konfiguracji pluginów',
+  stats: 'Statystyki serwera',
   tools: 'Narzędzia i strefa premium',
   aichat: 'Asystent AI serwera',
   projects: 'Moje projekty',
@@ -170,6 +186,11 @@ export default function UserApp({ user, config, onUserChange }) {
           {section === 'serverbuilder' && <ServerBuilder config={config} />}
           {section === 'aipack' && <AIPackBuilder config={config} />}
           {section === 'botcreator' && <BotCreator config={config} />}
+          {section === 'events' && <EventsPage />}
+          {section === 'shop' && <ShopPage />}
+          {section === 'quests' && <QuestsPage />}
+          {section === 'config' && <ConfigPage />}
+          {section === 'stats' && <StatsPage />}
           {section === 'tools' && <Tools user={user} />}
           {section === 'aichat' && <AIChat config={config} />}
           {section === 'projects' && (

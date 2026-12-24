@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Palette, Type, MessageSquareText, Wand2, LayoutGrid, Flag, AlertTriangle,
   Lock, Crown, Copy, Download, Check, Brush, Image as ImageIcon, Crop, Volume2,
-  BarChart3, TerminalSquare, Sparkles, Trash2, Shield, ListChecks, Trophy, Layers, Activity, MapPin
+  BarChart3, TerminalSquare, Sparkles, Trash2, Shield, ListChecks, Trophy, Layers, Activity, MapPin, Gift
 } from 'lucide-react';
 import { useToast } from '../components/Toast.jsx';
 
@@ -1696,6 +1696,357 @@ function BookTool() {
   );
 }
 
+function SlotsTool() {
+  const [ram, setRam] = useState('4096');
+  const [perPlayer, setPerPlayer] = useState('100');
+  const r = Math.max(512, Number(ram) || 512);
+  const p = Math.max(10, Number(perPlayer) || 100);
+  const os = 1024;
+  const max = Math.max(1, Math.floor((r - os) / p));
+  const rec = Math.floor(max * 0.8);
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">RAM serwera (MB)</span><input className="input" type="number" min={512} value={ram} onChange={(e) => setRam(e.target.value)} /></label>
+        <label className="field"><span className="label">RAM na gracza (MB)</span><input className="input" type="number" min={10} value={perPlayer} onChange={(e) => setPerPlayer(e.target.value)} /></label>
+      </div>
+      <div className="tools-stats" style={{ marginTop: 12 }}>
+        <div className="tool-stat"><span>Maks. graczy (teoretyczny)</span><strong>{max}</strong></div>
+        <div className="tool-stat"><span>Rekomendowany limit</span><strong>{rec}</strong></div>
+        <div className="tool-stat"><span>RAM na OS/Javę</span><strong>1024 MB</strong></div>
+      </div>
+      <p className="tool-hint" style={{ marginTop: 12 }}>Uwzględnij pluginy i świat. Zmniejsz view-distance, jeśli serwer laguje przy mniejszej liczbie graczy.</p>
+    </div>
+  );
+}
+
+function SeedTool() {
+  const toast = useToast();
+  const [seed, setSeed] = useState(() => String(Math.floor(Math.random() * 9000000000000000)));
+  const regen = () => setSeed(String(Math.floor(Math.random() * 9000000000000000)));
+  const copy = () => { navigator.clipboard.writeText(seed).then(() => toast.push('Skopiowano seed.', 'success')).catch(() => toast.push('Błąd kopiowania.', 'error')); };
+  return (
+    <div>
+      <label className="field"><span className="label">Seed świata</span><input className="input" type="text" value={seed} onChange={(e) => setSeed(e.target.value)} /></label>
+      <div className="tool-row" style={{ marginTop: 12 }}>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={regen}>Wylosuj nowy</button>
+        <button type="button" className="btn btn-primary btn-sm" onClick={copy}><Copy size={14} /> Kopiuj seed</button>
+      </div>
+      <p className="tool-hint" style={{ marginTop: 12 }}>Wpisz seed w tworzeniu świata (server.properties: <code>level-seed=...</code>) dla powtarzalnego terenu.</p>
+    </div>
+  );
+}
+
+function ChunkTool() {
+  const [vd, setVd] = useState('10');
+  const v = Math.max(2, Math.min(32, Number(vd) || 10));
+  const chunks = (2 * v + 1) ** 2;
+  const players = 50;
+  const total = chunks * players;
+  return (
+    <div>
+      <label className="field"><span className="label">View distance (chunki)</span><input className="input" type="number" min={2} max={32} value={vd} onChange={(e) => setVd(e.target.value)} /></label>
+      <div className="tools-stats" style={{ marginTop: 12 }}>
+        <div className="tool-stat"><span>Chunki na gracza</span><strong>{chunks}</strong></div>
+        <div className="tool-stat"><span>Chunki dla 50 graczy</span><strong>{total.toLocaleString('pl-PL')}</strong></div>
+        <div className="tool-stat"><span>Rekomendacja</span><strong>{v > 8 ? 'Zmniejsz do 6-8' : 'OK'}</strong></div>
+      </div>
+      <p className="tool-hint" style={{ marginTop: 12 }}>Niższe view-distance = mniej chunków = mniej lagów. Optymalne: 6-8 dla dużych serwerów.</p>
+    </div>
+  );
+}
+
+function EnchantTool() {
+  const toast = useToast();
+  const [player, setPlayer] = useState('@p');
+  const [enchant, setEnchant] = useState('minecraft:sharpness');
+  const [level, setLevel] = useState('5');
+  const cmd = `/enchant ${player || '@p'} ${enchant.trim() || 'minecraft:sharpness'} ${Math.max(1, Number(level) || 1)}`;
+  const copy = () => { navigator.clipboard.writeText(cmd).then(() => toast.push('Skopiowano.', 'success')).catch(() => toast.push('Błąd kopiowania.', 'error')); };
+  return (
+    <div>
+      <div className="tool-grid-3">
+        <label className="field"><span className="label">Gracz / selektor</span><input className="input" value={player} onChange={(e) => setPlayer(e.target.value)} /></label>
+        <label className="field"><span className="label">Enchant (id)</span><input className="input" value={enchant} onChange={(e) => setEnchant(e.target.value)} /></label>
+        <label className="field"><span className="label">Poziom</span><input className="input" type="number" min={1} max={255} value={level} onChange={(e) => setLevel(e.target.value)} /></label>
+      </div>
+      <div style={{ marginTop: 12 }}><button type="button" className="btn btn-primary btn-sm" onClick={copy}><Copy size={14} /> Kopiuj komendę</button></div>
+      <pre className="tool-pre" style={{ marginTop: 12 }}>{cmd}</pre>
+      <p className="tool-hint">Przykłady: minecraft:sharpness, minecraft:unbreaking, minecraft:mending, minecraft:fortune.</p>
+    </div>
+  );
+}
+
+function PotionTool() {
+  const toast = useToast();
+  const [player, setPlayer] = useState('@p');
+  const [effect, setEffect] = useState('minecraft:speed');
+  const [duration, setDuration] = useState('30');
+  const [amp, setAmp] = useState('1');
+  const cmd = `/effect give ${player || '@p'} ${effect.trim() || 'minecraft:speed'} ${Math.max(1, Number(duration) || 1)} ${Math.max(0, Number(amp) || 0)}`;
+  const copy = () => { navigator.clipboard.writeText(cmd).then(() => toast.push('Skopiowano.', 'success')).catch(() => toast.push('Błąd kopiowania.', 'error')); };
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">Gracz / selektor</span><input className="input" value={player} onChange={(e) => setPlayer(e.target.value)} /></label>
+        <label className="field"><span className="label">Efekt (id)</span><input className="input" value={effect} onChange={(e) => setEffect(e.target.value)} /></label>
+        <label className="field"><span className="label">Czas (s)</span><input className="input" type="number" min={1} value={duration} onChange={(e) => setDuration(e.target.value)} /></label>
+        <label className="field"><span className="label">Amplifier</span><input className="input" type="number" min={0} value={amp} onChange={(e) => setAmp(e.target.value)} /></label>
+      </div>
+      <div style={{ marginTop: 12 }}><button type="button" className="btn btn-primary btn-sm" onClick={copy}><Copy size={14} /> Kopiuj komendę</button></div>
+      <pre className="tool-pre" style={{ marginTop: 12 }}>{cmd}</pre>
+    </div>
+  );
+}
+
+function ColorRgbTool() {
+  const toast = useToast();
+  const [r, setR] = useState('255');
+  const [g, setG] = useState('122');
+  const [b, setB] = useState('26');
+  const rr = Math.max(0, Math.min(255, Number(r) || 0));
+  const gg = Math.max(0, Math.min(255, Number(g) || 0));
+  const bb = Math.max(0, Math.min(255, Number(b) || 0));
+  const hex = `#${rr.toString(16).padStart(2,'0')}${gg.toString(16).padStart(2,'0')}${bb.toString(16).padStart(2,'0')}`.toUpperCase();
+  const mc = `&x${hex.replace('#','').split('').map((c) => `&${c}`).join('')}`;
+  const copy = (t) => { navigator.clipboard.writeText(t).then(() => toast.push('Skopiowano.', 'success')).catch(() => toast.push('Błąd kopiowania.', 'error')); };
+  return (
+    <div>
+      <div className="tool-grid-3">
+        <label className="field"><span className="label">R (0-255)</span><input className="input" type="number" min={0} max={255} value={r} onChange={(e) => setR(e.target.value)} /></label>
+        <label className="field"><span className="label">G (0-255)</span><input className="input" type="number" min={0} max={255} value={g} onChange={(e) => setG(e.target.value)} /></label>
+        <label className="field"><span className="label">B (0-255)</span><input className="input" type="number" min={0} max={255} value={b} onChange={(e) => setB(e.target.value)} /></label>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
+        <span style={{ width: 40, height: 40, borderRadius: 8, background: hex, border: '1px solid rgba(255,255,255,.2)' }} />
+        <code>{hex}</code>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => copy(hex)}>Kopiuj HEX</button>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => copy(mc)}>Kopiuj kod MC</button>
+      </div>
+    </div>
+  );
+}
+
+function RespawnTool() {
+  const toast = useToast();
+  const [world, setWorld] = useState('world');
+  const [x, setX] = useState('0');
+  const [y, setY] = useState('64');
+  const [z, setZ] = useState('0');
+  const cmd = `/setworldspawn ${x} ${y} ${z}`;
+  const spawnpoint = `/spawnpoint @a ${x} ${y} ${z}`;
+  const copy = (t) => { navigator.clipboard.writeText(t).then(() => toast.push('Skopiowano.', 'success')).catch(() => toast.push('Błąd kopiowania.', 'error')); };
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">Świat</span><input className="input" value={world} onChange={(e) => setWorld(e.target.value)} /></label>
+        <label className="field"><span className="label">X</span><input className="input" type="number" value={x} onChange={(e) => setX(e.target.value)} /></label>
+        <label className="field"><span className="label">Y</span><input className="input" type="number" value={y} onChange={(e) => setY(e.target.value)} /></label>
+        <label className="field"><span className="label">Z</span><input className="input" type="number" value={z} onChange={(e) => setZ(e.target.value)} /></label>
+      </div>
+      <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => copy(cmd)}><Copy size={14} /> Kopiuj setworldspawn</button>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => copy(spawnpoint)}><Copy size={14} /> Kopiuj spawnpoint</button>
+      </div>
+      <pre className="tool-pre" style={{ marginTop: 12 }}>{cmd}\n{spawnpoint}</pre>
+    </div>
+  );
+}
+
+function PingTool() {
+  const [ms, setMs] = useState('45');
+  const n = Math.max(0, Number(ms) || 0);
+  const status = n < 50 ? 'Doskonały' : n < 100 ? 'Dobry' : n < 200 ? 'Średni' : 'Słaby';
+  const color = n < 50 ? '#6ee7b7' : n < 100 ? '#fde68a' : n < 200 ? '#fdba74' : '#fda4af';
+  return (
+    <div>
+      <label className="field"><span className="label">Ping (ms)</span><input className="input" type="number" min={0} value={ms} onChange={(e) => setMs(e.target.value)} /></label>
+      <div className="tools-stats" style={{ marginTop: 12 }}>
+        <div className="tool-stat"><span>Status</span><strong style={{ color }}>{status}</strong></div>
+        <div className="tool-stat"><span>Ping</span><strong>{n} ms</strong></div>
+      </div>
+      <p className="tool-hint" style={{ marginTop: 12 }}>Ping &lt; 50 ms = doskonały, 50–100 ms = dobry, 100–200 ms = średni, &gt; 200 ms = słaby (możliwe laggi).</p>
+    </div>
+  );
+}
+
+function CustomItemTool() {
+  const toast = useToast();
+  const [name, setName] = useState('SuperMiecz');
+  const [material, setMaterial] = useState('DIAMOND_SWORD');
+  const [display, setDisplay] = useState('&6&lSuper Miecz');
+  const [lore, setLore] = useState('&7Niezniszczalny\n&8Legendarny');
+  const [enchants, setEnchants] = useState('sharpness:5, unbreaking:3');
+  const enc = enchants.split(',').map((s) => s.trim()).filter(Boolean).map((e) => { const [k, v] = e.split(':'); return `    ${k.trim()}: ${Number(v) || 1}`; }).join('\n');
+  const yaml = `items:\n  ${name.trim().replace(/[^A-Za-z0-9_]/g, '') || 'Item'}:\n    material: ${material.toUpperCase()}\n    displayname: "${display}"\n    lore:\n${lore.split('\n').map((l) => `      - "${l}"`).join('\n')}\n    enchants:\n${enc || '    # brak'}\n`;
+  const copy = () => { navigator.clipboard.writeText(yaml).then(() => toast.push('Skopiowano.', 'success')).catch(() => toast.push('Błąd kopiowania.', 'error')); };
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">Nazwa (id)</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label className="field"><span className="label">Materiał</span><input className="input" value={material} onChange={(e) => setMaterial(e.target.value)} /></label>
+        <label className="field"><span className="label">Nazwa wyświetlana</span><input className="input" value={display} onChange={(e) => setDisplay(e.target.value)} /></label>
+        <label className="field"><span className="label">Enchanty (nazwa:lvl, ...)</span><input className="input" value={enchants} onChange={(e) => setEnchants(e.target.value)} /></label>
+      </div>
+      <label className="field"><span className="label">Lore (jedna linia)</span><textarea className="textarea" rows={3} value={lore} onChange={(e) => setLore(e.target.value)} spellCheck={false} /></label>
+      <div style={{ marginTop: 12 }}><button type="button" className="btn btn-primary btn-sm" onClick={copy}><Copy size={14} /> Kopiuj YAML</button></div>
+      <pre className="tool-pre" style={{ marginTop: 12 }}>{yaml}</pre>
+    </div>
+  );
+}
+
+function MythicMobTool() {
+  const toast = useToast();
+  const [name, setName] = useState('CytrusZombie');
+  const [type, setType] = useState('ZOMBIE');
+  const [hp, setHp] = useState('50');
+  const [damage, setDamage] = useState('5');
+  const [display, setDisplay] = useState('&c&lCytrus Zombie');
+  const safe = name.trim().replace(/[^A-Za-z0-9_]/g, '') || 'Mob';
+  const yaml = `${safe}:\n  Type: ${type.toUpperCase()}\n  Display: '${display}'\n  Health: ${Number(hp) || 20}\n  Damage: ${Number(damage) || 1}\n  Options:\n    MovementSpeed: 0.25\n    FollowRange: 16\n    KnockbackResistance: 0.2\n  Skills:\n  - message{m="&cZombie atakuje!"} @target ~onAttack\n`;
+  const copy = () => { navigator.clipboard.writeText(yaml).then(() => toast.push('Skopiowano.', 'success')).catch(() => toast.push('Błąd kopiowania.', 'error')); };
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">Nazwa moba</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label className="field"><span className="label">Typ bytu</span><input className="input" value={type} onChange={(e) => setType(e.target.value)} /></label>
+        <label className="field"><span className="label">HP</span><input className="input" type="number" value={hp} onChange={(e) => setHp(e.target.value)} /></label>
+        <label className="field"><span className="label">Obrażenia</span><input className="input" type="number" value={damage} onChange={(e) => setDamage(e.target.value)} /></label>
+      </div>
+      <label className="field"><span className="label">Nazwa wyświetlana</span><input className="input" value={display} onChange={(e) => setDisplay(e.target.value)} /></label>
+      <div style={{ marginTop: 12 }}><button type="button" className="btn btn-primary btn-sm" onClick={copy}><Copy size={14} /> Kopiuj YAML (MythicMobs)</button></div>
+      <pre className="tool-pre" style={{ marginTop: 12 }}>{yaml}</pre>
+    </div>
+  );
+}
+
+function WarpTool() {
+  const toast = useToast();
+  const [name, setName] = useState('spawn');
+  const [world, setWorld] = useState('world');
+  const [x, setX] = useState('0');
+  const [y, setY] = useState('64');
+  const [z, setZ] = useState('0');
+  const [yaw, setYaw] = useState('0');
+  const safe = name.trim().toLowerCase().replace(/[^a-z0-9_]/g, '') || 'spawn';
+  const yaml = `warps:\n  ${safe}:\n    world: ${world}\n    x: ${Number(x) || 0}\n    y: ${Number(y) || 64}\n    z: ${Number(z) || 0}\n    yaw: ${Number(yaw) || 0}\n    pitch: 0\n`;
+  const cmd = `/setwarp ${safe} ${x} ${y} ${z}`;
+  const copy = (t) => { navigator.clipboard.writeText(t).then(() => toast.push('Skopiowano.', 'success')).catch(() => toast.push('Błąd kopiowania.', 'error')); };
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">Nazwa warpa</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label className="field"><span className="label">Świat</span><input className="input" value={world} onChange={(e) => setWorld(e.target.value)} /></label>
+        <label className="field"><span className="label">X</span><input className="input" type="number" value={x} onChange={(e) => setX(e.target.value)} /></label>
+        <label className="field"><span className="label">Y</span><input className="input" type="number" value={y} onChange={(e) => setY(e.target.value)} /></label>
+        <label className="field"><span className="label">Z</span><input className="input" type="number" value={z} onChange={(e) => setZ(e.target.value)} /></label>
+        <label className="field"><span className="label">Yaw</span><input className="input" type="number" value={yaw} onChange={(e) => setYaw(e.target.value)} /></label>
+      </div>
+      <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => copy(yaml)}><Copy size={14} /> Kopiuj YAML (Essentials)</button>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => copy(cmd)}><Copy size={14} /> Kopiuj /setwarp</button>
+      </div>
+      <pre className="tool-pre" style={{ marginTop: 12 }}>{yaml}</pre>
+    </div>
+  );
+}
+
+function KitTool() {
+  const toast = useToast();
+  const [name, setName] = useState('start');
+  const [items, setItems] = useState('stone, 64\nwooden_pickaxe, 1\nbread, 16');
+  const [cooldown, setCooldown] = useState('86400');
+  const safe = name.trim().toLowerCase().replace(/[^a-z0-9_]/g, '') || 'kit';
+  const list = items.split('\n').map((s) => s.trim()).filter(Boolean);
+  const yaml = `kits:\n  ${safe}:\n    delay: ${Number(cooldown) || 0}\n    items:\n${list.map((l) => { const [m, a] = l.split(',').map((s) => s.trim()); return `      - ${ (m || 'stone').toUpperCase() } ${Number(a) || 1}`; }).join('\n')}\n`;
+  const cmd = `/kit create ${safe}`;
+  const copy = (t) => { navigator.clipboard.writeText(t).then(() => toast.push('Skopiowano.', 'success')).catch(() => toast.push('Błąd kopiowania.', 'error')); };
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">Nazwa kita</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label className="field"><span className="label">Cooldown (s)</span><input className="input" type="number" value={cooldown} onChange={(e) => setCooldown(e.target.value)} /></label>
+      </div>
+      <label className="field"><span className="label">Przedmioty (materiał, ilość)</span><textarea className="textarea" rows={4} value={items} onChange={(e) => setItems(e.target.value)} spellCheck={false} /></label>
+      <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => copy(yaml)}><Copy size={14} /> Kopiuj YAML (Essentials)</button>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => copy(cmd)}><Copy size={14} /> Kopiuj /kit create</button>
+      </div>
+      <pre className="tool-pre" style={{ marginTop: 12 }}>{yaml}</pre>
+    </div>
+  );
+}
+
+function SpawnProtectTool() {
+  const toast = useToast();
+  const [radius, setRadius] = useState('16');
+  const [world, setWorld] = useState('world');
+  const r = Math.max(0, Number(radius) || 0);
+  const props = `spawn-protection=${r}\n`;
+  const cmd = `/gamerule spawnRadius ${r}`;
+  const copy = (t) => { navigator.clipboard.writeText(t).then(() => toast.push('Skopiowano.', 'success')).catch(() => toast.push('Błąd kopiowania.', 'error')); };
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">Świat</span><input className="input" value={world} onChange={(e) => setWorld(e.target.value)} /></label>
+        <label className="field"><span className="label">Promień ochrony (bloki)</span><input className="input" type="number" min={0} value={radius} onChange={(e) => setRadius(e.target.value)} /></label>
+      </div>
+      <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => copy(props)}><Copy size={14} /> Kopiuj do server.properties</button>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => copy(cmd)}><Copy size={14} /> Kopiuj komendę</button>
+      </div>
+      <pre className="tool-pre" style={{ marginTop: 12 }}>{props}{cmd}</pre>
+    </div>
+  );
+}
+
+function RecipeTool() {
+  const toast = useToast();
+  const [result, setResult] = useState('minecraft:diamond');
+  const [pattern, setPattern] = useState('AAA,ABA,AAA');
+  const [keyA, setKeyA] = useState('minecraft:iron_ingot');
+  const [amount, setAmount] = useState('1');
+  const rows = pattern.split(',').map((s) => s.trim()).filter(Boolean);
+  const recipe = {
+    type: 'minecraft:crafting_shaped',
+    pattern: rows,
+    key: { A: { item: keyA.trim() || 'minecraft:stone' } },
+    result: { item: result.trim() || 'minecraft:diamond', count: Number(amount) || 1 }
+  };
+  const json = JSON.stringify(recipe, null, 2);
+  const copy = () => { navigator.clipboard.writeText(json).then(() => toast.push('Skopiowano.', 'success')).catch(() => toast.push('Błąd kopiowania.', 'error')); };
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">Wynik (item id)</span><input className="input" value={result} onChange={(e) => setResult(e.target.value)} /></label>
+        <label className="field"><span className="label">Ilość</span><input className="input" type="number" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+        <label className="field"><span className="label">Wzór (rzędy, np. AAA,ABA,AAA)</span><input className="input" value={pattern} onChange={(e) => setPattern(e.target.value)} /></label>
+        <label className="field"><span className="label">Klucz A (item id)</span><input className="input" value={keyA} onChange={(e) => setKeyA(e.target.value)} /></label>
+      </div>
+      <div style={{ marginTop: 12 }}><button type="button" className="btn btn-primary btn-sm" onClick={copy}><Copy size={14} /> Kopiuj JSON</button></div>
+      <pre className="tool-pre" style={{ marginTop: 12 }}>{json}</pre>
+      <p className="tool-hint">Umieść w datapacku: <code>data/&lt;namespace&gt;/recipes/&lt;nazwa&gt;.json</code>.</p>
+    </div>
+  );
+}
+
+function PermNodeTool() {
+  const toast = useToast();
+  const [plugin, setPlugin] = useState('EssentialsX');
+  const [nodes, setNodes] = useState('essentials.fly\nessentials.tp\nessentials.heal');
+  const list = nodes.split('\n').map((s) => s.trim()).filter(Boolean);
+  const txt = `# Uprawnienia pluginu ${plugin}\n${list.map((n) => `${n}  # opis uprawnienia`).join('\n')}\n`;
+  const copy = () => { navigator.clipboard.writeText(txt).then(() => toast.push('Skopiowano.', 'success')).catch(() => toast.push('Błąd kopiowania.', 'error')); };
+  return (
+    <div>
+      <label className="field"><span className="label">Plugin</span><input className="input" value={plugin} onChange={(e) => setPlugin(e.target.value)} /></label>
+      <label className="field"><span className="label">Uprawnienia (jedno na linijkę)</span><textarea className="textarea textarea-lg" rows={6} value={nodes} onChange={(e) => setNodes(e.target.value)} spellCheck={false} /></label>
+      <div style={{ marginTop: 12 }}><button type="button" className="btn btn-primary btn-sm" onClick={copy}><Copy size={14} /> Kopiuj listę</button></div>
+      <pre className="tool-pre" style={{ marginTop: 12 }}>{txt}</pre>
+    </div>
+  );
+}
+
 /* ================== LISTA NARZEDZI ================== */
 
 const TOOLS = [
@@ -1731,7 +2082,22 @@ const TOOLS = [
   { id: 'particle', name: 'Kreator cząsteczek', desc: 'Komenda /particle z typem, współrzędnymi, ilością i prędkością.', icon: Sparkles, premium: true, Component: ParticleTool },
   { id: 'loot', name: 'Generator loot table', desc: 'Loot table JSON dla skrzyń i mobów (rolls, weight, count).', icon: BarChart3, premium: true, Component: LootTableTool },
   { id: 'mapmarker', name: 'Markery Dynmap', desc: 'Markery na mapie Dynmap z ikoną i współrzędnymi.', icon: MapPin, premium: true, Component: MapMarkerTool },
-  { id: 'book', name: 'Kreator książek', desc: 'Książka z tytułami i stronami, komenda /give.', icon: Type, premium: true, Component: BookTool }
+  { id: 'book', name: 'Kreator książek', desc: 'Książka z tytułami i stronami, komenda /give.', icon: Type, premium: true, Component: BookTool },
+  { id: 'slots', name: 'Kalkulator slotów', desc: 'Maksymalna liczba graczy na podstawie RAM i zużycia na gracza.', icon: BarChart3, premium: false, Component: SlotsTool },
+  { id: 'seed', name: 'Generator seeda świata', desc: 'Wylosuj lub wpisz seed świata Minecraft i skopiuj.', icon: Sparkles, premium: false, Component: SeedTool },
+  { id: 'chunk', name: 'Kalkulator chunków', desc: 'View distance → liczba chunków na gracza i dla 50 graczy.', icon: LayoutGrid, premium: false, Component: ChunkTool },
+  { id: 'enchant', name: 'Generator enchantów', desc: 'Komenda /enchant z wyborem gracza, enchantu i poziomu.', icon: Wand2, premium: false, Component: EnchantTool },
+  { id: 'potion', name: 'Generator efektów (potion)', desc: 'Komenda /effect give z czasem i amplifikatorem.', icon: Sparkles, premium: false, Component: PotionTool },
+  { id: 'colorrgb', name: 'RGB → kolor Minecraft', desc: 'Przelicz RGB na HEX i kod koloru Minecraft (§x).', icon: Palette, premium: false, Component: ColorRgbTool },
+  { id: 'respawn', name: 'Ustawienie spawnu', desc: 'Komendy /setworldspawn i /spawnpoint ze współrzędnymi.', icon: MapPin, premium: false, Component: RespawnTool },
+  { id: 'ping', name: 'Kalkulator pingu', desc: 'Oceń jakość połączenia gracza na podstawie ping (ms).', icon: Activity, premium: false, Component: PingTool },
+  { id: 'customitem', name: 'Kreator custom itemów', desc: 'Custom item z nazwą, lore i enchantami w YAML.', icon: ImageIcon, premium: true, Component: CustomItemTool },
+  { id: 'mythicmob', name: 'Kreator mobów (MythicMobs)', desc: 'Mob z HP, obrażeniami i skillami w YAML MythicMobs.', icon: Crown, premium: true, Component: MythicMobTool },
+  { id: 'warp', name: 'Kreator warpów', desc: 'Warp z współrzędnymi i yaw, YAML Essentials i /setwarp.', icon: MapPin, premium: true, Component: WarpTool },
+  { id: 'kit', name: 'Kreator kitów', desc: 'Kit Essentials z przedmiotami i cooldownem.', icon: Gift, premium: true, Component: KitTool },
+  { id: 'spawnprotect', name: 'Ochrona spawnu', desc: 'Promień ochrony spawnu: server.properties i /gamerule.', icon: Shield, premium: true, Component: SpawnProtectTool },
+  { id: 'recipe', name: 'Generator receptur (crafting)', desc: 'Receptura shaped w JSON datapacku.', icon: LayoutGrid, premium: true, Component: RecipeTool },
+  { id: 'permnode', name: 'Lista node’ów uprawnień', desc: 'Lista uprawnień pluginu z opisami.', icon: ListChecks, premium: true, Component: PermNodeTool }
 ];
 
 export default function Tools({ user }) {
