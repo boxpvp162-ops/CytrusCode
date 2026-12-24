@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Sparkles, FolderKanban, History as HistoryIcon, Download, UserRound, Settings,
-  LogOut, ShieldCheck, Menu, X, Crown, PanelLeftClose, Server, Wrench, MessageCircle, Package
+  LogOut, ShieldCheck, Menu, X, Crown, PanelLeftClose, Server, Wrench, MessageCircle, Package, Bot
 } from 'lucide-react';
 import { api } from '../api.js';
 import Logo from '../components/Logo.jsx';
@@ -9,6 +9,7 @@ import ServerBuilder from './ServerBuilder.jsx';
 import Tools from './Tools.jsx';
 import AIChat from './AIChat.jsx';
 import AIPackBuilder from './AIPackBuilder.jsx';
+import BotCreator from './BotCreator.jsx';
 import Projects from './Projects.jsx';
 import History from './History.jsx';
 import Downloads from './Downloads.jsx';
@@ -20,6 +21,7 @@ const NAV = [
   { id: 'generator', label: 'Generator pluginów', icon: Sparkles },
   { id: 'serverbuilder', label: 'Kreator serwera', icon: Server },
   { id: 'aipack', label: 'Generator paczki AI', icon: Package },
+  { id: 'botcreator', label: 'Kreator bota (AI)', icon: Bot },
   { id: 'tools', label: 'Narzędzia', icon: Wrench },
   { id: 'aichat', label: 'Asystent AI', icon: MessageCircle },
   { id: 'projects', label: 'Moje projekty', icon: FolderKanban },
@@ -33,6 +35,7 @@ const TITLES = {
   generator: 'Generator pluginów',
   serverbuilder: 'Kreator serwera',
   aipack: 'Generator paczki serwera z opisu (AI)',
+  botcreator: 'Kreator bota Discord z AI',
   tools: 'Narzędzia i strefa premium',
   aichat: 'Asystent AI serwera',
   projects: 'Moje projekty',
@@ -166,6 +169,7 @@ export default function UserApp({ user, config, onUserChange }) {
           )}
           {section === 'serverbuilder' && <ServerBuilder config={config} />}
           {section === 'aipack' && <AIPackBuilder config={config} />}
+          {section === 'botcreator' && <BotCreator config={config} />}
           {section === 'tools' && <Tools user={user} />}
           {section === 'aichat' && <AIChat config={config} />}
           {section === 'projects' && (
