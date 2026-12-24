@@ -1,0 +1,35 @@
+{
+  "name": "cytruscode-plugin-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CytrusCode Plugin AI - generator pluginow Minecraft z kompilacja Maven do .jar",
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB -c magenta,yellow \"node server/index.js\" \"vite\"",
+    "build": "vite build",
+    "start": "node server/index.js",
+    "test": "node --test tests/*.test.mjs",
+    "test:compile": "node scripts/compile-fixture.mjs"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "archiver": "^7.0.1",
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.6.1",
+    "express": "^4.21.2",
+    "express-rate-limit": "^8.0.1",
+    "helmet": "^8.1.0",
+    "yaml": "^2.8.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.6.0",
+    "concurrently": "^9.2.0",
+    "lucide-react": "^0.525.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "vite": "^7.0.4"
+  }
+}

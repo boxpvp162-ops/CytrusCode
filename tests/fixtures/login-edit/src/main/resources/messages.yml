@@ -1,0 +1,34 @@
+prefix: "&8[&6CytrusLogin&8] &r"
+
+register:
+  usage: "&eUzycie: &f/register <haslo> <powtorz_haslo>"
+  already-registered: "&cMasz juz konto. Uzyj /login <haslo>."
+  password-too-short: "&cHaslo jest za krotkie (minimum {min} znakow)."
+  password-too-long: "&cHaslo jest za dlugie (maksimum {max} znakow)."
+  mismatch: "&cHasla nie sa takie same."
+  success: "&aKonto zostalo utworzone! Zaloguj sie komenda /login <haslo>."
+
+login:
+  please-register: "&eNie masz jeszcze konta. Zarejestruj sie: &f/register <haslo> <powtorz_haslo>"
+  please-login: "&eZaloguj sie do swojego konta: &f/login <haslo>"
+  usage: "&eUzycie: &f/login <haslo>"
+  not-registered: "&cNie masz konta. Zarejestruj sie: /register <haslo> <powtorz_haslo>."
+  already-logged: "&cJestes juz zalogowany."
+  wrong-password: "&cNieprawidlowe haslo."
+  success: "&aZostales zalogowany. Milej gry!"
+  kick-timeout: "&cNie zdazyles sie zalogowac na czas."
+  blocked-command: "&cNajpierw zaloguj sie lub zarejestruj."
+  error: "&cWystapil blad. Sprobuj ponownie."
+  title-register: "&6Rejestracja"
+  title-register-sub: "&7Uzyj &f/register <haslo> <powtorz_haslo>"
+  title-login: "&6Logowanie"
+  title-login-sub: "&7Uzyj &f/login <haslo>"
+  title-success: "&aZalogowano"
+  title-success-sub: "&7Milej gry, &f{player}&7!"
+  title-registered: "&aKonto utworzone"
+  title-registered-sub: "&7Teraz uzyj &f/login <haslo>"
+
+spawn:
+  teleported: "&aPrzeniesiono na spawn serwera."
+  not-set: "&cSpawn nie zostal jeszcze ustawiony."
+  no-permission: "&cNie masz uprawnien do uzycia komendy /spawn."

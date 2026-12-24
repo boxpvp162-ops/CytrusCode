@@ -1,0 +1,26 @@
+name: CytrusLogin
+version: 1.0.0
+main: pl.cytruscode.login.CytrusLoginPlugin
+api-version: '1.21'
+author: CytrusCode
+description: System rejestracji i logowania graczy z zapisem kont i konfiguracja wiadomosci.
+
+commands:
+  register:
+    description: Rejestracja nowego konta
+    usage: /register <haslo> <powtorz_haslo>
+    aliases: [reg]
+    permission: cytruslogin.register
+  login:
+    description: Logowanie do istniejacego konta
+    usage: /login <haslo>
+    aliases: [l]
+    permission: cytruslogin.login
+
+permissions:
+  cytruslogin.register:
+    description: Pozwala rejestrowac konto
+    default: true
+  cytruslogin.login:
+    description: Pozwala logowac sie na konto
+    default: true

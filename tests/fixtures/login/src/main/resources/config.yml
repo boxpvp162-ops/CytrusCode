@@ -1,0 +1,22 @@
+settings:
+  # Minimalna i maksymalna dlugosc hasla
+  min-password-length: 6
+  max-password-length: 32
+
+  # Czas na zalogowanie sie po wejsciu (w sekundach)
+  session-timeout-seconds: 300
+
+  # Teleportacja na miejsce wejscia po poprawnym logowaniu
+  teleport-to-spawn-on-login: false
+
+  sound:
+    enabled: true
+
+  title:
+    enabled: true
+    register-fade-in: 10
+    register-stay: 50
+    register-fade-out: 10
+    login-fade-in: 10
+    login-stay: 40
+    login-fade-out: 10

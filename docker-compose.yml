@@ -1,0 +1,53 @@
+# Uruchomienie na VPS:  docker compose up -d --build
+# Wymaga pliku .env w tym katalogu z zmiennymi: DOMAIN, APP_SECRET, ADMIN_PASSWORD (wzór: .env.production.example).
+# Caddy automatycznie wystawi HTTPS dla domeny z DOMAIN (domena musi wskazywac na IP serwera, porty 80 i 443 otwarte).
+
+services:
+  app:
+    build: .
+    image: cytruscode-plugin-ai:latest
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATA_DIR: /data
+      APP_URL: https://${DOMAIN:?Ustaw DOMAIN w pliku .env}
+      COOKIE_SECURE: "true"
+      APP_SECRET: ${APP_SECRET:?Ustaw APP_SECRET w pliku .env (min. 32 losowe znaki)}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SESSION_DAYS: ${SESSION_DAYS:-30}
+    volumes:
+      - cytrus-data:/data
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Ustaw DOMAIN w pliku .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  cytrus-data:
+  caddy-data:
+  caddy-config:
