@@ -1379,6 +1379,323 @@ function WorldGuardTool() {
   );
 }
 
+function XpTool() {
+  const [level, setLevel] = useState('30');
+  const L = Math.max(0, Math.min(1000, Number(level) || 0));
+  const totalXp = (lvl) => {
+    if (lvl <= 16) return lvl * lvl + 6 * lvl;
+    if (lvl <= 31) return 2.5 * lvl * lvl - 40.5 * lvl + 360;
+    return 4.5 * lvl * lvl - 162.5 * lvl + 2220;
+  };
+  const toNext = (lvl) => (lvl <= 15 ? 2 * lvl + 7 : lvl <= 30 ? 5 * lvl - 38 : 9 * lvl - 158);
+  const cur = Math.floor(totalXp(L));
+  const nxt = Math.floor(toNext(L));
+  return (
+    <div>
+      <label className="field"><span className="label">Poziom docelowy (0–1000)</span><input className="input" type="number" min={0} max={1000} value={level} onChange={(e) => setLevel(e.target.value)} /></label>
+      <div className="tools-stats" style={{ marginTop: 12 }}>
+        <div className="tool-stat"><span>XP do osiągnięcia poziomu</span><strong>{cur.toLocaleString('pl-PL')}</strong></div>
+        <div className="tool-stat"><span>XP do następnego poziomu</span><strong>{nxt.toLocaleString('pl-PL')}</strong></div>
+      </div>
+      <p className="tool-hint" style={{ marginTop: 12 }}>Wzory zgodne z Minecraft (Java Edition). Użyj /xp add &lt;gracz&gt; &lt;ilość&gt; xp, aby dodać doświadczenie.</p>
+    </div>
+  );
+}
+
+function WhitelistTool() {
+  const toast = useToast();
+  const [names, setNames] = useState('Notch\nSteve\nAlex');
+  const list = names.split('\n').map((s) => s.trim()).filter(Boolean);
+  const cmds = list.map((n) => `/whitelist add ${n}`).join('\n');
+  const json = JSON.stringify(list.map((n) => ({ uuid: '00000000-0000-0000-0000-000000000000', name: n })), null, 2);
+  return (
+    <div>
+      <label className="field"><span className="label">Nicki graczy (jeden na linijkę)</span><textarea className="textarea textarea-lg" rows={6} value={names} onChange={(e) => setNames(e.target.value)} spellCheck={false} /></label>
+      <OutputBox label="Komendy (wklej na konsolę serwera)" value={cmds || '(brak)'} onCopy={() => copyText(cmds, toast)} />
+      <OutputBox label="whitelist.json (szablon, uzupełnij UUID)" value={json} onCopy={() => copyText(json, toast)} />
+      <div className="tool-row">
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadText('whitelist-commands.txt', cmds)}><Download size={14} /> Pobierz komendy</button>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadText('whitelist.json', json, 'application/json')}><Download size={14} /> Pobierz JSON</button>
+      </div>
+    </div>
+  );
+}
+
+function RulesTool() {
+  const toast = useToast();
+  const [title, setTitle] = useState('Regulamin serwera CytrusCode');
+  const [rules, setRules] = useState('1. Szanuj innych graczy.\n2. Zakaz cheaterów i hacków.\n3. Nie spamuj na czacie.\n4. Buduj z poszanowaniem cudzych budowli.\n5. Zgłoszenia błędów na Discord.');
+  const list = rules.split('\n').map((s) => s.trim()).filter(Boolean);
+  const txt = `=== ${title} ===\n\n${list.map((r, i) => `${i + 1}. ${r.replace(/^\d+\.\s*/, '')}`).join('\n')}\n\nOstatnia aktualizacja: ${new Date().toLocaleDateString('pl-PL')}\n`;
+  return (
+    <div>
+      <label className="field"><span className="label">Tytuł regulaminu</span><input className="input" type="text" maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+      <label className="field"><span className="label">Zasady (jedna na linijkę)</span><textarea className="textarea textarea-lg" rows={6} value={rules} onChange={(e) => setRules(e.target.value)} spellCheck={false} /></label>
+      <OutputBox label="rules.txt" value={txt} onCopy={() => copyText(txt, toast)} />
+      <div className="tool-row">
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadText('rules.txt', txt)}><Download size={14} /> Pobierz rules.txt</button>
+      </div>
+    </div>
+  );
+}
+
+function TimeTool() {
+  const [days, setDays] = useState('7');
+  const [hours, setHours] = useState('0');
+  const d = Math.max(0, Number(days) || 0);
+  const h = Math.max(0, Number(hours) || 0);
+  const totalSec = d * 86400 + h * 3600;
+  const ticks = totalSec * 20;
+  const fmt = (s) => { const dd = Math.floor(s / 86400); const hh = Math.floor((s % 86400) / 3600); const mm = Math.floor((s % 3600) / 60); return `${dd}d ${hh}h ${mm}m`; };
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">Dni</span><input className="input" type="number" min={0} value={days} onChange={(e) => setDays(e.target.value)} /></label>
+        <label className="field"><span className="label">Godziny</span><input className="input" type="number" min={0} value={hours} onChange={(e) => setHours(e.target.value)} /></label>
+      </div>
+      <div className="tools-stats" style={{ marginTop: 12 }}>
+        <div className="tool-stat"><span>Czas łącznie</span><strong>{fmt(totalSec)}</strong></div>
+        <div className="tool-stat"><span>Tiki (20/s)</span><strong>{ticks.toLocaleString('pl-PL')}</strong></div>
+        <div className="tool-stat"><span>Komenda /time</span><strong>/time add {ticks}</strong></div>
+      </div>
+      <p className="tool-hint" style={{ marginTop: 12 }}>Użyj <code>/time add &lt;tiki&gt;</code> albo pluginów planowania zadań (EssentialsX, Skript).</p>
+    </div>
+  );
+}
+
+function DropChanceTool() {
+  const [chance, setChance] = useState('5');
+  const [rolls, setRolls] = useState('100');
+  const c = Math.max(0, Math.min(100, Number(chance) || 0)) / 100;
+  const r = Math.max(1, Number(rolls) || 1);
+  const expected = r * c;
+  const atLeastOne = 1 - Math.pow(1 - c, r);
+  const none = Math.pow(1 - c, r);
+  const pct = (n) => (n * 100).toFixed(2) + '%';
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">Szansa dropu (%)</span><input className="input" type="number" min={0} max={100} step={0.1} value={chance} onChange={(e) => setChance(e.target.value)} /></label>
+        <label className="field"><span className="label">Liczba prób (mobów / skrzynek)</span><input className="input" type="number" min={1} value={rolls} onChange={(e) => setRolls(e.target.value)} /></label>
+      </div>
+      <div className="tools-stats" style={{ marginTop: 12 }}>
+        <div className="tool-stat"><span>Oczekiwana liczba dropów</span><strong>{expected.toFixed(2)}</strong></div>
+        <div className="tool-stat"><span>Szansa na co najmniej 1</span><strong>{pct(atLeastOne)}</strong></div>
+        <div className="tool-stat"><span>Szansa na brak dropu</span><strong>{pct(none)}</strong></div>
+      </div>
+      <p className="tool-hint" style={{ marginTop: 12 }}>Model binomialny (niezależne próby). Użyj w konfiguracji pluginów loot (MythicMobs, EliteMobs) albo datapackach.</p>
+    </div>
+  );
+}
+
+function CommandBuilderTool() {
+  const toast = useToast();
+  const [type, setType] = useState('give');
+  const [a1, setA1] = useState('Steve');
+  const [a2, setA2] = useState('diamond');
+  const [a3, setA3] = useState('64');
+  const build = () => {
+    switch (type) {
+      case 'give': return `/give ${a1 || '@p'} ${a2 || 'diamond'} ${a3 || '1'}`;
+      case 'tp': return `/tp ${a1 || '@p'} ${a2 || '~'} ${a3 || '~'} ${'~'}`;
+      case 'gamemode': return `/gamemode ${a2 || 'survival'} ${a1 || '@p'}`;
+      case 'kick': return `/kick ${a1 || 'Gracz'} ${a2 || 'Powód'}`;
+      case 'ban': return `/ban ${a1 || 'Gracz'} ${a2 || 'Powód'}`;
+      case 'time': return `/time set ${a2 || 'day'}`;
+      case 'weather': return `/weather ${a2 || 'clear'}`;
+      case 'summon': return `/summon ${a2 || 'minecraft:zombie'} ${a3 || '~ ~ ~'}`;
+      default: return '';
+    }
+  };
+  const out = build();
+  const labels = { give: 'Daj przedmiot', tp: 'Teleportuj', gamemode: 'Zmień tryb gry', kick: 'Wyrzuć gracza', ban: 'Zbanuj gracza', time: 'Ustaw czas', weather: 'Ustaw pogodę', summon: 'Przyzwij byt' };
+  return (
+    <div>
+      <label className="field">
+        <span className="label">Typ komendy</span>
+        <select className="select" value={type} onChange={(e) => setType(e.target.value)}>
+          {Object.keys(labels).map((k) => <option key={k} value={k}>{labels[k]}</option>)}
+        </select>
+      </label>
+      <div className="tool-grid-3">
+        <label className="field"><span className="label">Argument 1</span><input className="input" type="text" value={a1} onChange={(e) => setA1(e.target.value)} /></label>
+        <label className="field"><span className="label">Argument 2</span><input className="input" type="text" value={a2} onChange={(e) => setA2(e.target.value)} /></label>
+        <label className="field"><span className="label">Argument 3</span><input className="input" type="text" value={a3} onChange={(e) => setA3(e.target.value)} /></label>
+      </div>
+      <OutputBox label="Komenda" value={out} onCopy={() => copyText(out, toast)} />
+    </div>
+  );
+}
+
+function NpcTool() {
+  const toast = useToast();
+  const [name, setName] = useState('Sprzedawca');
+  const [skin, setSkin] = useState('Steve');
+  const [x, setX] = useState('~');
+  const [y, setY] = useState('~');
+  const [z, setZ] = useState('~');
+  const safe = name.trim().replace(/[^A-Za-z0-9_]/g, '') || 'NPC';
+  const cmds = [
+    `/npc create ${safe}`,
+    `/npc skin ${skin.trim() || 'Steve'}`,
+    `/npc movehere`,
+    `/npc command add "say Witaj!"`,
+    `# lub ustaw lokację ręcznie:`,
+    `/npc tp ${safe} ${x} ${y} ${z}`
+  ].join('\n');
+  const yaml = `npcs:\n  ${safe}:\n    name: "${name}"\n    skin: "${skin}"\n    location: {x: ${x}, y: ${y}, z: ${z}}\n`;
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">Nazwa NPC</span><input className="input" type="text" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label className="field"><span className="label">Skin (nick)</span><input className="input" type="text" maxLength={30} value={skin} onChange={(e) => setSkin(e.target.value)} /></label>
+        <label className="field"><span className="label">X</span><input className="input" type="text" value={x} onChange={(e) => setX(e.target.value)} /></label>
+        <label className="field"><span className="label">Y</span><input className="input" type="text" value={y} onChange={(e) => setY(e.target.value)} /></label>
+        <label className="field"><span className="label">Z</span><input className="input" type="text" value={z} onChange={(e) => setZ(e.target.value)} /></label>
+      </div>
+      <p className="tool-hint">Wymaga pluginu Citizens (lub FancyNpcs). Komendy wklej na konsolę serwera.</p>
+      <OutputBox label="Komendy Citizens" value={cmds} onCopy={() => copyText(cmds, toast)} />
+      <OutputBox label="YAML NPC" value={yaml} onCopy={() => copyText(yaml, toast)} />
+      <div className="tool-row">
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadText(`${safe}-npc.txt`, cmds)}><Download size={14} /> Pobierz komendy</button>
+      </div>
+    </div>
+  );
+}
+
+function SignTool() {
+  const toast = useToast();
+  const [l1, setL1] = useState('&6&lSklep');
+  const [l2, setL2] = useState('Kliknij');
+  const [l3, setL3] = useState('PPM');
+  const [l4, setL4] = useState('');
+  const lines = [l1, l2, l3, l4];
+  const cmd = `/setblock ~ ~ ~ minecraft:oak_sign[rotation=0]{Text1:'{"text":"${l1}"}',Text2:'{"text":"${l2}"}',Text3:'{"text":"${l3}"}',Text4:'{"text":"${l4}"}'}`;
+  const json = JSON.stringify({ Text1: l1, Text2: l2, Text3: l3, Text4: l4 }, null, 2);
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">Linia 1</span><input className="input" type="text" maxLength={15} value={l1} onChange={(e) => setL1(e.target.value)} /></label>
+        <label className="field"><span className="label">Linia 2</span><input className="input" type="text" maxLength={15} value={l2} onChange={(e) => setL2(e.target.value)} /></label>
+        <label className="field"><span className="label">Linia 3</span><input className="input" type="text" maxLength={15} value={l3} onChange={(e) => setL3(e.target.value)} /></label>
+        <label className="field"><span className="label">Linia 4</span><input className="input" type="text" maxLength={15} value={l4} onChange={(e) => setL4(e.target.value)} /></label>
+      </div>
+      <div className="tool-preview-box" style={{ fontFamily: 'monospace', textAlign: 'center', padding: 12 }}>
+        {lines.map((l, i) => <div key={i} style={{ lineHeight: 1.4 }}>{l || '\u00A0'}</div>)}
+      </div>
+      <OutputBox label="Komenda /setblock (tabliczka)" value={cmd} onCopy={() => copyText(cmd, toast)} />
+      <OutputBox label="JSON linii tabliczki" value={json} onCopy={() => copyText(json, toast)} />
+    </div>
+  );
+}
+
+function ParticleTool() {
+  const toast = useToast();
+  const [particle, setParticle] = useState('minecraft:heart');
+  const [x, setX] = useState('~');
+  const [y, setY] = useState('~1');
+  const [z, setZ] = useState('~');
+  const [count, setCount] = useState('20');
+  const [speed, setSpeed] = useState('0.1');
+  const cmd = `/particle ${particle.trim() || 'minecraft:heart'} ${x} ${y} ${z} 0.5 0.5 0.5 ${speed} ${count}`;
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">Typ cząsteczki</span><input className="input" type="text" value={particle} onChange={(e) => setParticle(e.target.value)} placeholder="minecraft:heart" /></label>
+        <label className="field"><span className="label">Ilość</span><input className="input" type="number" min={1} value={count} onChange={(e) => setCount(e.target.value)} /></label>
+        <label className="field"><span className="label">X</span><input className="input" type="text" value={x} onChange={(e) => setX(e.target.value)} /></label>
+        <label className="field"><span className="label">Y</span><input className="input" type="text" value={y} onChange={(e) => setY(e.target.value)} /></label>
+        <label className="field"><span className="label">Z</span><input className="input" type="text" value={z} onChange={(e) => setZ(e.target.value)} /></label>
+        <label className="field"><span className="label">Prędkość</span><input className="input" type="number" step={0.1} value={speed} onChange={(e) => setSpeed(e.target.value)} /></label>
+      </div>
+      <OutputBox label="Komenda /particle" value={cmd} onCopy={() => copyText(cmd, toast)} />
+      <p className="tool-hint">Przykłady: <code>minecraft:heart</code>, <code>minecraft:flame</code>, <code>minecraft:villager_happy</code>, <code>minecraft:explosion</code>.</p>
+    </div>
+  );
+}
+
+function LootTableTool() {
+  const toast = useToast();
+  const [item, setItem] = useState('minecraft:diamond');
+  const [min, setMin] = useState('1');
+  const [max, setMax] = useState('3');
+  const [weight, setWeight] = useState('10');
+  const [rolls, setRolls] = useState('1');
+  const loot = {
+    type: 'minecraft:chest',
+    pools: [{
+      rolls: Number(rolls) || 1,
+      entries: [{ type: 'minecraft:item', name: item.trim() || 'minecraft:diamond', weight: Number(weight) || 1, functions: [{ function: 'minecraft:set_count', count: { min: Number(min) || 1, max: Number(max) || 1 } }] }]
+    }]
+  };
+  const json = JSON.stringify(loot, null, 2);
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">Przedmiot (minecraft:id)</span><input className="input" type="text" value={item} onChange={(e) => setItem(e.target.value)} /></label>
+        <label className="field"><span className="label">Ilość min</span><input className="input" type="number" min={1} value={min} onChange={(e) => setMin(e.target.value)} /></label>
+        <label className="field"><span className="label">Ilość max</span><input className="input" type="number" min={1} value={max} onChange={(e) => setMax(e.target.value)} /></label>
+        <label className="field"><span className="label">Waga (weight)</span><input className="input" type="number" min={1} value={weight} onChange={(e) => setWeight(e.target.value)} /></label>
+        <label className="field"><span className="label">Rolls (losowania)</span><input className="input" type="number" min={1} value={rolls} onChange={(e) => setRolls(e.target.value)} /></label>
+      </div>
+      <OutputBox label="Loot table JSON" value={json} onCopy={() => copyText(json, toast)} />
+      <div className="tool-row">
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadText('loot_table.json', json, 'application/json')}><Download size={14} /> Pobierz loot_table.json</button>
+      </div>
+      <p className="tool-hint">Umieść plik w datapacku: <code>data/&lt;namespace&gt;/loot_tables/&lt;nazwa&gt;.json</code>.</p>
+    </div>
+  );
+}
+
+function MapMarkerTool() {
+  const toast = useToast();
+  const [name, setName] = useState('Spawn');
+  const [icon, setIcon] = useState('house');
+  const [x, setX] = useState('0');
+  const [y, setY] = useState('64');
+  const [z, setZ] = useState('0');
+  const [world, setWorld] = useState('world');
+  const safe = name.trim().replace(/[^A-Za-z0-9_]/g, '') || 'marker';
+  const cmd = `/dmarker add ${safe} icon:${icon.trim() || 'default'} ${x} ${y} ${z} ${world.trim() || 'world'}`;
+  const json = JSON.stringify({ id: safe, label: name, icon: icon.trim() || 'default', x: Number(x) || 0, y: Number(y) || 64, z: Number(z) || 0, world: world.trim() || 'world' }, null, 2);
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">Nazwa markera</span><input className="input" type="text" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label className="field"><span className="label">Ikona (Dynmap)</span><input className="input" type="text" value={icon} onChange={(e) => setIcon(e.target.value)} placeholder="house" /></label>
+        <label className="field"><span className="label">Świat</span><input className="input" type="text" value={world} onChange={(e) => setWorld(e.target.value)} /></label>
+        <label className="field"><span className="label">X</span><input className="input" type="number" value={x} onChange={(e) => setX(e.target.value)} /></label>
+        <label className="field"><span className="label">Y</span><input className="input" type="number" value={y} onChange={(e) => setY(e.target.value)} /></label>
+        <label className="field"><span className="label">Z</span><input className="input" type="number" value={z} onChange={(e) => setZ(e.target.value)} /></label>
+      </div>
+      <p className="tool-hint">Wymaga pluginu Dynmap. Komenda wklej na konsolę serwera (jako op).</p>
+      <OutputBox label="Komenda Dynmap" value={cmd} onCopy={() => copyText(cmd, toast)} />
+      <OutputBox label="JSON markera" value={json} onCopy={() => copyText(json, toast)} />
+    </div>
+  );
+}
+
+function BookTool() {
+  const toast = useToast();
+  const [title, setTitle] = useState('Regulamin');
+  const [author, setAuthor] = useState('CytrusCode');
+  const [pages, setPages] = useState('Witaj na serwerze!\n---\nZapraszamy na Discord.');
+  const list = pages.split('---').map((p) => p.trim()).filter(Boolean);
+  const cmd = `/give @p minecraft:written_book{title:"${title}",author:"${author}",pages:['${list.map((p) => p.replace(/'/g, "\\'")).join("','")}']}`;
+  const json = JSON.stringify({ title, author, pages: list }, null, 2);
+  return (
+    <div>
+      <div className="tool-grid-2">
+        <label className="field"><span className="label">Tytuł</span><input className="input" type="text" maxLength={40} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+        <label className="field"><span className="label">Autor</span><input className="input" type="text" maxLength={40} value={author} onChange={(e) => setAuthor(e.target.value)} /></label>
+      </div>
+      <label className="field"><span className="label">Strony (oddziel znakiem ---)</span><textarea className="textarea textarea-lg" rows={6} value={pages} onChange={(e) => setPages(e.target.value)} spellCheck={false} /></label>
+      <OutputBox label="Komenda /give (książka)" value={cmd} onCopy={() => copyText(cmd, toast)} />
+      <OutputBox label="JSON książki" value={json} onCopy={() => copyText(json, toast)} />
+    </div>
+  );
+}
+
 /* ================== LISTA NARZEDZI ================== */
 
 const TOOLS = [
@@ -1402,7 +1719,19 @@ const TOOLS = [
   { id: 'hologram', name: 'Kreator hologramów', desc: 'Hologramy HolographicDisplays: linie, kolory i współrzędne, eksport YAML.', icon: Layers, premium: true, Component: HologramTool },
   { id: 'tps', name: 'Kalkulator TPS / MSPT', desc: 'Przelicz MSPT na TPS i oceń wydajność serwera.', icon: Activity, premium: false, Component: TPSTool },
   { id: 'tablist', name: 'Kreator tablisty (TAB)', desc: 'Nagłówek i stopka tablisty z placeholderami, eksport YAML.', icon: ListChecks, premium: true, Component: TablistTool },
-  { id: 'worldguard', name: 'Generator regionów', desc: 'Regiony WorldGuard z flagami i współrzędnymi, eksport komend i YAML.', icon: MapPin, premium: true, Component: WorldGuardTool }
+  { id: 'worldguard', name: 'Generator regionów', desc: 'Regiony WorldGuard z flagami i współrzędnymi, eksport komend i YAML.', icon: MapPin, premium: true, Component: WorldGuardTool },
+  { id: 'xp', name: 'Kalkulator XP / poziomów', desc: 'Ile XP potrzeba, aby osiągnąć wybrany poziom w Minecraft.', icon: Trophy, premium: false, Component: XpTool },
+  { id: 'whitelist', name: 'Generator whitelisty', desc: 'Lista nicków → komendy /whitelist add i szablon whitelist.json.', icon: Check, premium: false, Component: WhitelistTool },
+  { id: 'rules', name: 'Generator regulaminu', desc: 'Zasady serwera sformatowane do rules.txt.', icon: MessageSquareText, premium: false, Component: RulesTool },
+  { id: 'time', name: 'Kalkulator czasu / tiki', desc: 'Przelicz dni i godziny na tiki Minecrafta.', icon: TerminalSquare, premium: false, Component: TimeTool },
+  { id: 'dropchance', name: 'Kalkulator szans dropu', desc: 'Szansa na drop, liczba prób → oczekiwana liczba i prawdopodobieństwo.', icon: BarChart3, premium: false, Component: DropChanceTool },
+  { id: 'cmdbuilder', name: 'Kreator komend', desc: 'Zbuduj typowe komendy serwera (give, tp, gamemode, kick, ban, time, weather, summon).', icon: Wand2, premium: false, Component: CommandBuilderTool },
+  { id: 'npc', name: 'Kreator NPC', desc: 'NPC Citizens: nazwa, skin, lokacja i komendy.', icon: Crown, premium: true, Component: NpcTool },
+  { id: 'sign', name: 'Kreator tabliczek', desc: '4 linie tekstu na tabliczce, podgląd i komenda /setblock.', icon: LayoutGrid, premium: true, Component: SignTool },
+  { id: 'particle', name: 'Kreator cząsteczek', desc: 'Komenda /particle z typem, współrzędnymi, ilością i prędkością.', icon: Sparkles, premium: true, Component: ParticleTool },
+  { id: 'loot', name: 'Generator loot table', desc: 'Loot table JSON dla skrzyń i mobów (rolls, weight, count).', icon: BarChart3, premium: true, Component: LootTableTool },
+  { id: 'mapmarker', name: 'Markery Dynmap', desc: 'Markery na mapie Dynmap z ikoną i współrzędnymi.', icon: MapPin, premium: true, Component: MapMarkerTool },
+  { id: 'book', name: 'Kreator książek', desc: 'Książka z tytułami i stronami, komenda /give.', icon: Type, premium: true, Component: BookTool }
 ];
 
 export default function Tools({ user }) {
