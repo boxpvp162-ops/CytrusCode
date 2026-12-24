@@ -176,6 +176,7 @@ code { background: rgba(139, 92, 246, 0.13); border: 1px solid rgba(139, 92, 246
 .role-admin { color: var(--purple-3); background: rgba(139, 92, 246, 0.16); border-color: var(--line-purple); }
 .role-user { color: var(--text-2); background: rgba(255,255,255,.055); border-color: var(--line); }
 .rank-badge { color: var(--muted); background: rgba(255,255,255,.045); border-color: var(--line); }
+.coming-soon { display: inline-block; margin-left: 8px; padding: 2px 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--orange-2); background: rgba(255, 122, 26, 0.12); border: 1px solid var(--line-orange); border-radius: 999px; vertical-align: middle; }
 .rank-vip { color: #6ee7b7; background: rgba(52, 211, 153, 0.1); border-color: rgba(52, 211, 153, 0.28); }
 .rank-svip { color: var(--orange-2); background: rgba(255, 122, 26, 0.11); border-color: var(--line-orange); }
 .rank-pro { color: #f0abfc; background: rgba(232, 121, 249, 0.11); border-color: rgba(232, 121, 249, 0.3); }

@@ -38,7 +38,7 @@ export default function AIPackBuilder({ config }) {
   return (
     <div className="builder-shell">
       <div className="builder-head">
-        <h2><Sparkles size={20} /> Generator paczki serwera z opisu (AI)</h2>
+        <h2><Sparkles size={20} /> Generator paczki serwera z opisu (AI) <span className="coming-soon">coming soon</span></h2>
         <p>Opisz serwer, a AI dobierze pluginy, rangi, MOTD i ustawienia, a następnie zbuduje paczkę ZIP.</p>
       </div>
 
